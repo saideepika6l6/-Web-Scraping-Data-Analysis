@@ -1,0 +1,6 @@
+{
+    "website_url": "https://www.bbc.com/news",
+    "scraping_interval": 30,
+    "auto_scraping": false,
+    "error_notifications": false
+}

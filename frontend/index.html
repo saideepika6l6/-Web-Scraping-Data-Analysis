@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>News Analytics Dashboard</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: Arial, sans-serif;
+}
+
+body {
+    background: #f1f5f9;
+    color: #1e293b;
+}
+
+.sidebar {
+    width: 280px;
+    height: 100vh;
+    background: #192d4b;
+    color: white;
+    position: fixed;
+    padding: 25px 20px;
+}
+
+.logo {
+    font-size: 24px;
+    font-weight: bold;
+    margin-bottom: 50px;
+}
+
+.menu button {
+    width: 100%;
+    padding: 17px;
+    margin-bottom: 15px;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    color: white;
+    text-align: left;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+.menu button:hover,
+.menu button.active {
+    background: #2563eb;
+}
+
+.main {
+    margin-left: 280px;
+    min-height: 100vh;
+}
+
+.header {
+    background: #203b60;
+    color: white;
+    padding: 60px;
+}
+
+.header h1 {
+    font-size: 34px;
+    margin-bottom: 15px;
+}
+
+.content {
+    padding: 35px;
+}
+
+.card {
+    background: white;
+    padding: 30px;
+    border-radius: 15px;
+    margin-bottom: 25px;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+}
+
+.card h2 {
+    margin-bottom: 15px;
+}
+
+input {
+    width: 100%;
+    padding: 16px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    margin-top: 20px;
+    font-size: 16px;
+}
+
+.primary-btn {
+    padding: 14px 25px;
+    background: #2563eb;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    margin-top: 15px;
+    cursor: pointer;
+    font-size: 16px;
+}
+
+.primary-btn:hover {
+    background: #1d4ed8;
+}
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 20px;
+}
+
+.stat {
+    background: white;
+    padding: 25px;
+    border-radius: 15px;
+    border-top: 5px solid #2563eb;
+}
+
+.stat h3 {
+    color: #64748b;
+    margin-bottom: 15px;
+}
+
+.stat p {
+    font-size: 32px;
+    font-weight: bold;
+    color: #2563eb;
+}
+
+.results {
+    margin-top: 20px;
+    line-height: 1.8;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    background: white;
+    margin-top: 20px;
+}
+
+th, td {
+    padding: 14px;
+    border-bottom: 1px solid #ddd;
+    text-align: left;
+}
+
+th {
+    background: #203b60;
+    color: white;
+}
+
+.positive {
+    color: green;
+    font-weight: bold;
+}
+
+.negative {
+    color: red;
+    font-weight: bold;
+}
+
+.neutral {
+    color: orange;
+    font-weight: bold;
+}
+
+.hidden {
+    display: none;
+}
+
+.status {
+    margin-top: 15px;
+    font-weight: bold;
+}
+
+.chart-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    margin-top: 25px;
+}
+
+.chart-card {
+    background: white;
+    padding: 25px;
+    border-radius: 15px;
+    min-width: 0;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+}
+
+.chart-card h2 {
+    margin-bottom: 20px;
+}
+
+.chart-wrap {
+    position: relative;
+    height: 320px;
+}
+
+.settings-row {
+    margin: 18px 0;
+}
+
+.settings-row label {
+    display: block;
+    font-weight: bold;
+    margin-bottom: 8px;
+}
+
+.settings-row input[type="url"],
+.settings-row select {
+    width: 100%;
+    padding: 13px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    font-size: 16px;
+}
+
+.settings-row input[type="checkbox"] {
+    width: auto;
+    margin-right: 10px;
+}
+
+@media(max-width: 900px) {
+    .sidebar {
+        width: 200px;
+    }
+
+    .main {
+        margin-left: 200px;
+    }
+
+    .stats {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .chart-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media(max-width: 600px) {
+    .sidebar {
+        position: relative;
+        width: 100%;
+        height: auto;
+    }
+
+    .main {
+        margin-left: 0;
+    }
+
+    .header {
+        padding: 30px;
+    }
+
+    .stats {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="sidebar">
+
+    <div class="logo">📰 News Analytics</div>
+
+    <div class="menu">
+
+        <button class="active" onclick="showPage('dashboard', this)">
+            📊 Dashboard
+        </button>
+
+        <button onclick="showPage('scraper', this)">
+            🔎 Scraper
+        </button>
+
+        <button onclick="showPage('analytics', this)">
+            📈 Analytics
+        </button>
+
+        <button onclick="showPage('news', this)">
+            📰 News Results
+        </button>
+
+        <button onclick="showPage('monitoring', this)">
+            🔬 Monitoring
+        </button>
+
+        <button onclick="showPage('settings', this)">
+            ⚙️ Settings
+        </button>
+
+    </div>
+
+</div>
+
+<div class="main">
+
+    <div class="header">
+        <h1>BBC News Sentiment Analysis</h1>
+        <p>Collect, Analyze and Visualize News Data</p>
+    </div>
+
+    <div class="content">
+
+        <section id="dashboard">
+
+            <div class="card">
+                <h2>Website Data Scraper</h2>
+
+                <p>Enter a website URL to collect and analyze news data.</p>
+
+                <input
+                    type="url"
+                    id="websiteUrl"
+                    placeholder="https://www.bbc.com/"
+                    value="https://www.bbc.com/"
+                >
+
+                <button class="primary-btn" onclick="scrapeNews()">
+                    Start Scraping
+                </button>
+
+                <div id="scrapeStatus" class="status"></div>
+            </div>
+
+            <div class="stats">
+
+                <div class="stat">
+                    <h3>Total Articles</h3>
+                    <p id="total">0</p>
+                </div>
+
+                <div class="stat">
+                    <h3>Positive</h3>
+                    <p id="positive">0</p>
+                </div>
+
+                <div class="stat">
+                    <h3>Negative</h3>
+                    <p id="negative">0</p>
+                </div>
+
+                <div class="stat">
+                    <h3>Neutral</h3>
+                    <p id="neutral">0</p>
+                </div>
+
+            </div>
+
+            <div class="chart-grid">
+
+                <div class="chart-card">
+                    <h2>Sentiment Bar Graph</h2>
+                    <div class="chart-wrap">
+                        <canvas id="sentimentBarChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="chart-card">
+                    <h2>Sentiment Pie Chart</h2>
+                    <div class="chart-wrap">
+                        <canvas id="sentimentPieChart"></canvas>
+                    </div>
+                </div>
+
+            </div>
+
+        </section>
+
+        <section id="scraper" class="hidden">
+
+            <div class="card">
+
+                <h2>Website Scraper</h2>
+
+                <p>Collect website content using the scraper.</p>
+
+                <input
+                    type="url"
+                    id="scraperUrl"
+                    placeholder="Enter website URL"
+                >
+
+                <button class="primary-btn" onclick="scrapeNews('scraperUrl')">
+                    Scrape Website
+                </button>
+
+                <div id="scraperStatus" class="status"></div>
+
+                <div id="scraperResults" class="results"></div>
+
+            </div>
+
+        </section>
+
+        <section id="analytics" class="hidden">
+
+            <div class="card">
+
+                <h2>Sentiment Analytics</h2>
+
+                <p>News sentiment distribution.</p>
+
+                <div id="analyticsResults" class="results">
+                    Loading analytics...
+                </div>
+
+                <button class="primary-btn" onclick="loadSentiment()">
+                    Refresh Analytics
+                </button>
+
+            </div>
+
+        </section>
+
+        <section id="news" class="hidden">
+
+            <div class="card">
+
+                <h2>News Results</h2>
+
+                <div id="newsResults">
+                    Loading news...
+                </div>
+
+            </div>
+
+        </section>
+
+        <section id="monitoring" class="hidden">
+
+            <div class="card">
+
+                <h2>Scraper Monitoring</h2>
+
+                <div id="monitorResults">
+                    Loading monitoring data...
+                </div>
+
+                <button class="primary-btn" onclick="loadMetrics()">
+                    Refresh Monitoring
+                </button>
+
+            </div>
+
+        </section>
+
+        <section id="settings" class="hidden">
+
+            <div class="card">
+
+                <h2>Dashboard Settings</h2>
+
+                <div class="settings-row">
+                    <label for="settingsUrl">Website URL</label>
+                    <input
+                        type="url"
+                        id="settingsUrl"
+                        placeholder="https://www.bbc.com/"
+                    >
+                </div>
+
+                <div class="settings-row">
+                    <label for="scrapingInterval">Scraping Interval</label>
+
+                    <select id="scrapingInterval">
+                        <option value="5">Every 5 minutes</option>
+                        <option value="10">Every 10 minutes</option>
+                        <option value="30">Every 30 minutes</option>
+                        <option value="60">Every 60 minutes</option>
+                    </select>
+                </div>
+
+                <div class="settings-row">
+                    <label>
+                        <input type="checkbox" id="autoScraping">
+                        Enable Auto Scraping
+                    </label>
+                </div>
+
+                <div class="settings-row">
+                    <label>
+                        <input type="checkbox" id="errorNotifications">
+                        Enable Error Notifications
+                    </label>
+                </div>
+
+                <button class="primary-btn" onclick="saveSettings()">
+                    Save Settings
+                </button>
+
+                <div id="settingsStatus" class="status"></div>
+
+            </div>
+
+        </section>
+
+    </div>
+
+</div>
+
+<script>
+
+let sentimentBarChart = null;
+let sentimentPieChart = null;
+
+function updateSentimentCharts(data) {
+
+    const labels = ["Positive", "Negative", "Neutral"];
+
+    const values = [
+        Number(data.positive || 0),
+        Number(data.negative || 0),
+        Number(data.neutral || 0)
+    ];
+
+    const barCanvas = document.getElementById("sentimentBarChart");
+    const pieCanvas = document.getElementById("sentimentPieChart");
+
+    if (!barCanvas || !pieCanvas || typeof Chart === "undefined") {
+        return;
+    }
+
+    if (sentimentBarChart) sentimentBarChart.destroy();
+    if (sentimentPieChart) sentimentPieChart.destroy();
+
+    sentimentBarChart = new Chart(barCanvas, {
+
+        type: "bar",
+
+        data: {
+            labels: labels,
+
+            datasets: [{
+                label: "Number of Articles",
+                data: values,
+                backgroundColor: ["#16a34a", "#dc2626", "#f59e0b"],
+                borderRadius: 8
+            }]
+        },
+
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        precision: 0
+                    }
+                }
+            }
+        }
+
+    });
+
+    sentimentPieChart = new Chart(pieCanvas, {
+
+        type: "pie",
+
+        data: {
+            labels: labels,
+
+            datasets: [{
+                data: values,
+                backgroundColor: ["#16a34a", "#dc2626", "#f59e0b"]
+            }]
+        },
+
+        options: {
+            responsive: true,
+            maintainAspectRatio: false
+        }
+
+    });
+
+}
+
+
+function showPage(page, button) {
+
+    document.querySelectorAll(".content section").forEach(section => {
+        section.classList.add("hidden");
+    });
+
+    document.getElementById(page).classList.remove("hidden");
+
+    document.querySelectorAll(".menu button").forEach(btn => {
+        btn.classList.remove("active");
+    });
+
+    button.classList.add("active");
+
+    if (page === "dashboard") loadSentiment();
+    if (page === "analytics") loadSentiment();
+    if (page === "news") loadNews();
+    if (page === "monitoring") loadMetrics();
+    if (page === "settings") loadSettings();
+
+}
+
+
+async function loadSentiment() {
+
+    try {
+
+        const response = await fetch("/api/sentiment");
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || "Unable to load sentiment data");
+        }
+
+        document.getElementById("total").innerText = data.total_articles;
+        document.getElementById("positive").innerText = data.positive;
+        document.getElementById("negative").innerText = data.negative;
+        document.getElementById("neutral").innerText = data.neutral;
+
+        updateSentimentCharts(data);
+
+        document.getElementById("analyticsResults").innerHTML = `
+            <p>Total Articles: ${data.total_articles}</p>
+            <p class="positive">Positive: ${data.positive}</p>
+            <p class="negative">Negative: ${data.negative}</p>
+            <p class="neutral">Neutral: ${data.neutral}</p>
+        `;
+
+    } catch(error) {
+
+        document.getElementById("analyticsResults").innerText = error.message;
+
+        console.error(error);
+
+    }
+
+}
+
+
+async function scrapeNews(inputId = "websiteUrl") {
+
+    const url = document.getElementById(inputId).value.trim();
+
+    const statusId = inputId === "websiteUrl"
+        ? "scrapeStatus"
+        : "scraperStatus";
+
+    const status = document.getElementById(statusId);
+
+    if (!url) {
+        status.innerText = "Please enter a website URL.";
+        return;
+    }
+
+    status.style.color = "blue";
+    status.innerText = "Scraping started... Please wait.";
+
+    try {
+
+        const response = await fetch("/api/scrape", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ url: url })
+        });
+
+        const responseText = await response.text();
+
+        let data;
+
+        try {
+            data = JSON.parse(responseText);
+        } catch (error) {
+            throw new Error(
+                "Backend returned an empty or invalid response. HTTP Status: " + response.status
+            );
+        }
+
+        if (!response.ok) {
+            throw new Error(data.message || "Scraping failed");
+        }
+
+        status.style.color = "green";
+        status.innerText = data.message || "Scraping successful!";
+
+        if (data.sentiment) {
+
+            document.getElementById("total").innerText =
+                data.sentiment.total_articles;
+
+            document.getElementById("positive").innerText =
+                data.sentiment.positive;
+
+            document.getElementById("negative").innerText =
+                data.sentiment.negative;
+
+            document.getElementById("neutral").innerText =
+                data.sentiment.neutral;
+
+            updateSentimentCharts(data.sentiment);
+        }
+
+        if (inputId === "scraperUrl") {
+            document.getElementById("scraperResults").innerText =
+                JSON.stringify(data.data, null, 2);
+        }
+
+        await loadNews();
+        await loadMetrics();
+
+    } catch (error) {
+
+        status.style.color = "red";
+        status.innerText = "Error: " + error.message;
+
+        console.error("Scraping Error:", error);
+    }
+}
+
+
+async function loadNews() {
+
+    const container = document.getElementById("newsResults");
+
+    try {
+
+        const response = await fetch("/api/news");
+
+        const news = await response.json();
+
+        if (!response.ok) {
+            throw new Error(news.error || "Unable to load news");
+        }
+
+        if (!news.length) {
+            container.innerText = "No news articles available.";
+            return;
+        }
+
+        let html = `
+            <table>
+                <thead>
+                    <tr>
+                        <th>News</th>
+                        <th>Sentiment</th>
+                    </tr>
+                </thead>
+                <tbody>
+        `;
+
+        news.forEach(item => {
+
+            const title = item.title || item.Title ||
+                item.paragraph || item.Paragraph || "News article";
+
+            const sentiment = item.Sentiment ||
+                item.sentiment || "Unknown";
+
+            const cssClass = sentiment.toLowerCase();
+
+            html += `
+                <tr>
+                    <td>${escapeHTML(title)}</td>
+                    <td class="${cssClass}">${escapeHTML(sentiment)}</td>
+                </tr>
+            `;
+
+        });
+
+        html += "</tbody></table>";
+
+        container.innerHTML = html;
+
+    } catch(error) {
+
+        container.innerText = error.message;
+
+    }
+
+}
+
+
+function escapeHTML(value) {
+
+    return String(value).replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[char]);
+
+}
+
+
+async function loadMetrics() {
+
+    const container = document.getElementById("monitorResults");
+
+    try {
+
+        const response = await fetch("/api/metrics");
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error("Unable to load metrics");
+        }
+
+        container.innerHTML = `
+            <h3>Last Run: ${escapeHTML(data.last_run)}</h3>
+            <br>
+            <p>Yield Rate: ${data.yield_rate}%</p>
+            <br>
+            <p>Error Alerts: ${data.error_alerts}</p>
+            <br>
+            <p>System Active: ${data.active ? "Yes" : "No"}</p>
+        `;
+
+    } catch(error) {
+
+        container.innerText = error.message;
+
+    }
+
+}
+
+
+async function loadSettings() {
+
+    const status = document.getElementById("settingsStatus");
+
+    try {
+
+        const response = await fetch("/api/settings");
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.message || "Unable to load settings");
+        }
+
+        document.getElementById("settingsUrl").value =
+            data.website_url || "";
+
+        document.getElementById("scrapingInterval").value =
+            String(data.scraping_interval || 10);
+
+        document.getElementById("autoScraping").checked =
+            Boolean(data.auto_scraping);
+
+        document.getElementById("errorNotifications").checked =
+            Boolean(data.error_notifications);
+
+        status.innerText = "";
+
+    } catch(error) {
+
+        status.style.color = "red";
+        status.innerText = error.message;
+
+    }
+
+}
+
+
+async function saveSettings() {
+
+    const status = document.getElementById("settingsStatus");
+
+    const settings = {
+
+        website_url: document.getElementById("settingsUrl").value.trim(),
+
+        scraping_interval: Number(
+            document.getElementById("scrapingInterval").value
+        ),
+
+        auto_scraping:
+            document.getElementById("autoScraping").checked,
+
+        error_notifications:
+            document.getElementById("errorNotifications").checked
+
+    };
+
+    try {
+
+        const response = await fetch("/api/settings", {
+
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify(settings)
+
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.message || "Unable to save settings");
+        }
+
+        status.style.color = "green";
+        status.innerText = data.message || "Settings saved successfully!";
+
+        document.getElementById("websiteUrl").value =
+            settings.website_url;
+
+    } catch(error) {
+
+        status.style.color = "red";
+        status.innerText = error.message;
+
+    }
+
+}
+
+
+loadSentiment();
+
+</script>
+
+</body>
+</html>

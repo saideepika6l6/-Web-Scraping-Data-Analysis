@@ -1,0 +1,8 @@
+requests
+beautifulsoup4
+pandas
+matplotlib
+textblob
+feedparser
+flask
+flask-cors
